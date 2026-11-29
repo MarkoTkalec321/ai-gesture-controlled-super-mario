@@ -1,87 +1,144 @@
-# AI Gesture-Controlled Super Mario
-
-Projekt završnog rada za AI Centar Lipik. Cilj projekta je upravljanje igrom Super Mario pomoću gesti ruke prepoznatih putem web kamere i modela strojnog učenja.
+# AI Gesture Controlled Super Mario
 
 ## Opis projekta
 
-U ovom projektu razvijeno je rješenje koje omogućuje upravljanje likom u igri Super Mario pomoću pokreta i gesti ruke. Umjesto isključivog korištenja tipkovnice, korisnik može upravljati likom ispred web kamere.
+Cilj projekta je razvoj sustava koji omogućuje upravljanje Super Mario igrom pomoću gesti ruke putem web kamere.
 
-Za detekciju ruke i izdvajanje njezinih karakterističnih točaka koristi se MediaPipe Hands, dok se za klasifikaciju gesti koristi vlastiti model strojnog učenja temeljen na algoritmu Random Forest.
+Sustav koristi MediaPipe za detekciju ruke i izdvajanje njezinih karakterističnih točaka, dok vlastiti model strojnog učenja prepoznaje geste i pretvara ih u naredbe za upravljanje igrom.
 
-Projekt je implementiran u Pythonu, a igra koristi biblioteku Pygame.
+Projekt je izrađen u Pythonu, a AI sustav integriran je u postojeću Super Mario igru temeljenu na biblioteci Pygame.
 
 ## Korištene tehnologije
 
-- **Python** – programski jezik korišten za implementaciju projekta.
+- **Python** – glavni programski jezik
     
-- **Pygame** – biblioteka za izvođenje igre.
+- **Pygame** – pokretanje i upravljanje igrom
     
-- **OpenCV** – dohvaćanje i obrada slike s web kamere.
+- **OpenCV** – dohvaćanje i obrada slike s web kamere
     
-- **MediaPipe Hands** – detekcija ruke i izdvajanje 21 karakteristične točke.
+- **MediaPipe Hands** – detekcija ruke i izdvajanje 21 landmark točke
     
-- **NumPy** – obrada numeričkih podataka.
+- **NumPy** – obrada i normalizacija podataka
     
-- **Pandas** – priprema i učitavanje podataka.
+- **Pandas** – priprema i učitavanje skupa podataka
     
-- **Scikit-learn** – treniranje i evaluacija modela Random Forest.
+- **Scikit-learn** – treniranje i evaluacija modela
     
-- **Joblib** – spremanje i učitavanje istreniranog modela.
+- **Joblib** – spremanje i učitavanje istreniranog modela
+    
+- **Matplotlib** – vizualizacija rezultata evaluacije
 
+## Upravljanje gestama
 
-## Prepoznavanje gesti
+Sustav prepoznaje tri geste:
 
-Sustav prepoznaje tri geste koje se prevode u naredbe za upravljanje igrom:
-
-|Gesta|Naredba|
+|Gesta|Naredba u igri|
 |---|---|
 |Otvoreni dlan|Kretanje ulijevo|
 |Stisnuta šaka|Kretanje udesno|
 |Palac prema gore|Skok|
 
-MediaPipe izdvaja 21 točku na ruci. Za svaku točku koriste se X, Y i Z koordinate, što rezultira s ukupno 63 značajke koje se predaju klasifikacijskom modelu.
+Postojeće upravljanje tipkovnicom zadržano je kao alternativni način upravljanja.
 
-Prije klasifikacije koordinate se normaliziraju u odnosu na zapešće i veličinu ruke kako bi se smanjio utjecaj udaljenosti i položaja ruke pred kamerom.
+## Prikupljanje i priprema podataka
 
-Za stabilnije prepoznavanje koristi se prag pouzdanosti predikcije i izglađivanje rezultata pomoću većinskog glasanja nad posljednjih pet predikcija.
+Podaci su prikupljeni vlastitom web kamerom pomoću skripte `ai/collect_gestures.py`.
 
-## Podaci i treniranje modela
+MediaPipe Hands detektira 21 točku na ruci. Za svaku točku koriste se tri koordinate (x, y, z), što daje ukupno 63 značajke po uzorku.
 
-Za treniranje modela prikupljeni su vlastiti podaci pomoću web kamere. Svaki uzorak sadrži 63 značajke dobivene iz MediaPipe detekcije ruke i oznaku pripadajuće geste.
+Koordinate se normaliziraju u odnosu na zapešće i veličinu ruke kako bi se smanjio utjecaj položaja i udaljenosti ruke od kamere.
+
+Podaci su spremljeni u CSV datoteke:
+
+- `ai/gestures.csv` – podaci korišteni za treniranje modela
+    
+- `ai/test_gestures.csv` – novi podaci korišteni za dodatnu evaluaciju
+
+### Podaci za treniranje
 
 Ukupno je prikupljeno 1068 uzoraka:
 
 |Gesta|Broj uzoraka|
 |---|---|
-|JUMP|417|
 |LEFT|348|
 |RIGHT|303|
+|JUMP|417|
 |**Ukupno**|**1068**|
 
-Podaci su spremljeni u CSV datoteku `ai/gestures.csv`.
+### Podaci za dodatno testiranje
 
-Za klasifikaciju je korišten Random Forest model s 200 stabala. Podaci su podijeljeni na skup za treniranje (80 %) i testiranje (20 %), uz stratificiranu podjelu i `random_state=42`.
+Za dodatnu evaluaciju prikupljeno je 378 novih uzoraka koji nisu korišteni tijekom treniranja:
 
-Istrenirani model spremljen je u datoteku `ai/gesture_model.pkl`.
+|Gesta|Broj uzoraka|
+|---|---|
+|LEFT|109|
+|RIGHT|130|
+|JUMP|139|
+|**Ukupno**|**378**|
+
+## Model strojnog učenja
+
+Za klasifikaciju gesti korišten je **Random Forest Classifier** iz biblioteke Scikit-learn.
+
+Postavke modela:
+
+- Broj stabala: 200
+    
+- `random_state=42`
+    
+- `class_weight="balanced"`
+
+Podaci za treniranje podijeljeni su na skup za treniranje i testiranje u omjeru 80:20, uz stratificiranu podjelu.
+
+Nakon treniranja model je spremljen u datoteku `ai/gesture_model.pkl` pomoću biblioteke Joblib.
+
+### Obrada predikcija
+
+Kako bi upravljanje bilo stabilnije:
+
+- Koristi se prag pouzdanosti predikcije od 0.75.
+    
+- Primjenjuje se većinsko glasanje nad posljednjih pet predikcija.
+    
+- Obrada slike i prepoznavanje gesti izvršavaju se u zasebnoj dretvi kako bi se smanjilo opterećenje glavne petlje igre.
 
 ## Rezultati
 
-Tijekom evaluacije modela na izdvojenom testnom skupu dobiveni su sljedeći rezultati:
+### Rezultati nakon treniranja
 
-- **Accuracy:** 100 %
-    
-- **Precision:** 100 % za sve tri klase
-    
-- **Recall:** 100 % za sve tri klase
-    
-- **F1-score:** 100 % za sve tri klase
-    
+Na početnom testnom skupu od 214 uzoraka model je postigao:
 
-Matrica zabune dostupna je u datoteci `ai/confusion_matrix.png`.
+- Accuracy: **100 %**
+    
+- Precision: **100 %**
+    
+- Recall: **100 %**
+    
+- F1-score: **100 %**
 
-Napomena: navedeni rezultati odnose se na slučajnu podjelu prikupljenih uzoraka. Budući da uzorci iz iste sesije snimanja mogu biti međusobno slični, rezultati ne predstavljaju nužno jednaku točnost u svim stvarnim uvjetima korištenja.
+Pripadajuća matrica zabune spremljena je u `ai/confusion_matrix.png`.
 
-## Pokretanje projekta
+### Dodatna evaluacija na novim podacima
+
+Postojeći model testiran je na dodatnih 378 uzoraka koji nisu korišteni tijekom treniranja.
+
+Dobiveni rezultati:
+
+- Accuracy: **100 %**
+    
+- Precision: **100 %**
+    
+- Recall: **100 %**
+    
+- F1-score: **100 %**
+    
+- Ispravno klasificirani uzorci: **378 / 378**
+
+Matrica zabune spremljena je u `ai/evaluation_confusion_matrix.png`.
+
+Rezultati pokazuju da je model uspješno prepoznao sve uzorke iz dodatnog testnog skupa. Ipak, testiranje je provedeno u sličnim uvjetima prikupljanja podataka, pa rezultati ne jamče jednaku točnost kod drugih korisnika, kamera ili uvjeta osvjetljenja.
+
+## Instalacija i pokretanje
 
 ### Preduvjeti
 
@@ -89,25 +146,32 @@ Napomena: navedeni rezultati odnose se na slučajnu podjelu prikupljenih uzoraka
     
 - Web kamera
     
-- Instalirane biblioteke navedene u `requirements.txt`
-    
+- Git
 
-### Instalacija
-
-Preporučuje se korištenje virtualnog okruženja.
+### Kloniranje repozitorija
 
 ```
-python -m venv .venv
+git clone https://github.com/MarkoTkalec321/ai-gesture-controlled-super-mario.git
+cd ai-gesture-controlled-super-mario
+```
+
+### Kreiranje virtualnog okruženja
+
+Linux:
+
+```
+python3 -m venv .venv
 source .venv/bin/activate
 ```
 
-Na Windows sustavu aktivacija okruženja:
+Windows:
 
 ```
+python -m venv .venv
 .venv\Scripts\activate
 ```
 
-Instalacija potrebnih biblioteka:
+### Instalacija biblioteka
 
 ```
 pip install -r requirements.txt
@@ -119,88 +183,79 @@ pip install -r requirements.txt
 python main.py
 ```
 
-Pri pokretanju se automatski traži dostupna kamera. Istrenirani model učitava se iz datoteke `ai/gesture_model.pkl`.
+Sustav automatski traži dostupnu web kameru i pokreće prepoznavanje gesti.
 
-### Prikupljanje novih podataka i treniranje modela
+## Ponovno prikupljanje podataka i treniranje
 
-Ako želite prikupiti vlastite uzorke gesti:
+Za prikupljanje novih uzoraka:
 
 ```
 python ai/collect_gestures.py
 ```
 
-Nakon prikupljanja podataka model se može ponovno istrenirati:
+Za treniranje novog modela:
 
 ```
 python ai/train_model.py
 ```
 
-Za testiranje prepoznavanja gesti izvan igre:
+Za testiranje modela uživo:
 
 ```
 python ai/test_model.py
 ```
 
-## Kontrole
+Za evaluaciju spremljenog modela na dodatnim podacima:
 
-Igra zadržava mogućnost upravljanja tipkovnicom:
-
-- **Lijeva strelica:** kretanje ulijevo
-    
-- **Desna strelica:** kretanje udesno
-    
-- **Space:** skok
-    
-- **Shift:** ubrzanje
-    
-
-Upravljanje gestama:
-
-- **Otvoreni dlan:** kretanje ulijevo
-    
-- **Stisnuta šaka:** kretanje udesno
-    
-- **Palac prema gore:** skok
+```
+python ai/evaluate_model.py
+```
 
 ## Struktura projekta
 
 ```
-.
+ai-gesture-controlled-super-mario/
+│
 ├── ai/
 │   ├── collect_gestures.py
-│   ├── gesture_controller.py
-│   ├── gesture_model.pkl
-│   ├── gestures.csv
-│   ├── confusion_matrix.png
-│   ├── test_camera.py
+│   ├── train_model.py
 │   ├── test_model.py
-│   └── train_model.py
+│   ├── evaluate_model.py
+│   ├── gesture_controller.py
+│   ├── gestures.csv
+│   ├── test_gestures.csv
+│   ├── gesture_model.pkl
+│   ├── confusion_matrix.png
+│   └── evaluation_confusion_matrix.png
+│
 ├── classes/
 ├── entities/
 ├── img/
 ├── levels/
-├── sprites/
 ├── sfx/
+├── sprites/
 ├── traits/
+│
 ├── main.py
-└── requirements.txt
+├── requirements.txt
+└── README.md
 ```
 
 ## Ograničenja i moguća poboljšanja
 
-- Proširenje skupa podataka dodatnim uzorcima snimljenima u različitim uvjetima osvjetljenja i s različitih udaljenosti.
+- Model je treniran na vlastitim uzorcima prikupljenima pomoću jedne web kamere.
     
-- Testiranje modela na zasebnom skupu podataka prikupljenom u drugoj sesiji snimanja.
+- Potrebno je dodatno testiranje s drugim korisnicima i različitim uvjetima osvjetljenja.
     
-- Dodavanje novih gesti i naredbi za upravljanje igrom.
+- Prepoznavanje može biti otežano ako ruka nije jasno vidljiva kameri.
     
-- Poboljšanje stabilnosti prepoznavanja u zahtjevnijim uvjetima rada kamere.
+- U budućnosti se može proširiti broj podržanih gesti i poboljšati robusnost klasifikacije.
+    
 
+## Zahvale i izvor igre
 
-## Osnova igre i zahvale
-
-Projekt igre temelji se na postojećoj Python/Pygame implementaciji Super Mario igre:
+Osnovna implementacija Super Mario igre preuzeta je iz repozitorija:
 
 [Group32 – The Novas: Super Mario Adventure Style](https://github.com/ladeee21/Group32_The-Novas_Super-Mario-Adventure-Style)
 
-AI sustav za prepoznavanje gesti, prikupljanje podataka, treniranje modela i integracija upravljanja gestama razvijeni su u sklopu ovog završnog projekta.
+AI sustav za prepoznavanje gesti, prikupljanje podataka, treniranje modela i integraciju upravljanja gestama samostalno je razvijen u sklopu završnog projekta.
