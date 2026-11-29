@@ -1,7 +1,15 @@
-*.pyc
-*.vscode
-/dist
-settings.json
-.idea/
+# Python virtual environments
 .venv/
-*.DS_Store
+venv/
+
+# Python cache
+__pycache__/
+*.py[cod]
+
+# IDE
+.idea/
+.vscode/
+
+# OS
+.DS_Store
+Thumbs.db

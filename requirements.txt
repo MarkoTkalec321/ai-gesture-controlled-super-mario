@@ -1,2 +1,9 @@
-pygame==2.0.0.dev12
-scipy==1.4.1
+pygame==2.6.1
+scipy==1.17.1
+mediapipe==0.10.21
+opencv-contrib-python==4.11.0.86
+numpy==1.26.4
+pandas==3.0.6
+scikit-learn==1.9.1
+joblib==1.6.0
+matplotlib==3.11.2

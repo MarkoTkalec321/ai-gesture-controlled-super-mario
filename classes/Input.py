@@ -1,6 +1,9 @@
+
 import pygame
 from pygame.locals import *
 import sys
+
+from ai.gesture_controller import GestureController
 
 
 class Input:
@@ -9,9 +12,13 @@ class Input:
         self.mouseY = 0
         self.entity = entity
 
+        self.gesture_controller = GestureController()
+
     def checkForInput(self):
         events = pygame.event.get()
+
         self.checkForKeyboardInput()
+        self.checkForGestureInput()
         self.checkForMouseInput(events)
         self.checkForQuitAndRestartInputEvents(events)
 
@@ -23,15 +30,33 @@ class Input:
         elif pressedKeys[K_RIGHT] or pressedKeys[K_l] and not pressedKeys[K_LEFT]:
             self.entity.traits["goTrait"].direction = 1
         else:
-            self.entity.traits['goTrait'].direction = 0
+            self.entity.traits["goTrait"].direction = 0
 
-        isJumping = pressedKeys[K_SPACE] or pressedKeys[K_UP] or pressedKeys[K_k]
-        self.entity.traits['jumpTrait'].jump(isJumping)
+        isJumping = (
+            pressedKeys[K_SPACE]
+            or pressedKeys[K_UP]
+            or pressedKeys[K_k]
+        )
 
-        self.entity.traits['goTrait'].boost = pressedKeys[K_LSHIFT]
+        self.entity.traits["jumpTrait"].jump(isJumping)
+
+        self.entity.traits["goTrait"].boost = pressedKeys[K_LSHIFT]
+
+    def checkForGestureInput(self):
+        command = self.gesture_controller.get_command()
+
+        if command == "LEFT":
+            self.entity.traits["goTrait"].direction = -1
+
+        elif command == "RIGHT":
+            self.entity.traits["goTrait"].direction = 1
+
+        elif command == "JUMP":
+            self.entity.traits["jumpTrait"].jump(True)
 
     def checkForMouseInput(self, events):
         mouseX, mouseY = pygame.mouse.get_pos()
+
         if self.isRightMouseButtonPressed(events):
             self.entity.levelObj.addKoopa(
                 mouseY / 32, mouseX / 32 - self.entity.camera.pos.x
@@ -42,6 +67,7 @@ class Input:
             self.entity.levelObj.addRedMushroom(
                 mouseY / 32, mouseX / 32 - self.entity.camera.pos.x
             )
+
         if self.isLeftMouseButtonPressed(events):
             self.entity.levelObj.addCoin(
                 mouseX / 32 - self.entity.camera.pos.x, mouseY / 32
@@ -52,6 +78,7 @@ class Input:
             if event.type == pygame.QUIT:
                 pygame.quit()
                 sys.exit()
+
             if event.type == pygame.KEYDOWN and \
                 (event.key == pygame.K_ESCAPE or event.key == pygame.K_F5):
                 self.entity.pause = True
@@ -67,4 +94,11 @@ class Input:
         for e in events:
             if e.type == pygame.MOUSEBUTTONUP and e.button == button:
                 return True
+
         return False
+
+    def update_camera_preview(self):
+        self.gesture_controller.update_preview()
+
+    def close(self):
+        self.gesture_controller.close()
